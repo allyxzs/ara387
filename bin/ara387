@@ -1,0 +1,33 @@
+#!/bin/sh
+# ARA 387 - Fluxos em redes em PowerShell.
+# Localiza o pwsh: $PWSH_BIN, ~/powershell-ara387/pwsh,
+# ./powershell/pwsh ou "pwsh" do PATH.
+set -eu
+DIR=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+if [ -n "${PWSH_BIN:-}" ]; then
+    PWSH=$PWSH_BIN
+elif [ -n "${HOME:-}" ] && [ -x "$HOME/powershell-ara387/pwsh" ]; then
+    PWSH=$HOME/powershell-ara387/pwsh
+elif [ -x /home/hatch/powershell-ara387/pwsh ]; then
+    PWSH=/home/hatch/powershell-ara387/pwsh
+elif [ -x "$DIR/powershell/pwsh" ]; then
+    PWSH=$DIR/powershell/pwsh
+else
+    PWSH=pwsh
+fi
+# O pwsh cria sockets/arquivos temporarios; sem HOME ou com /tmp cheio
+# ele pode morrer na largada. Garante um TMPDIR proprio e gravavel.
+if [ -z "${HOME:-}" ]; then
+    HOME=/tmp
+    export HOME
+fi
+if [ -z "${TMPDIR:-}" ]; then
+    TMPDIR=$HOME/.cache/ara387-tmp
+    mkdir -p "$TMPDIR" 2>/dev/null || TMPDIR=/tmp
+    export TMPDIR
+fi
+DOTNET_CLI_TELEMETRY_OPTOUT=1
+POWERSHELL_TELEMETRY_OPTOUT=1
+DOTNET_EnableDiagnostics=0
+export DOTNET_CLI_TELEMETRY_OPTOUT POWERSHELL_TELEMETRY_OPTOUT DOTNET_EnableDiagnostics
+exec "$PWSH" -NoProfile -NonInteractive -File "$DIR/src/ara387.ps1" "$@"
